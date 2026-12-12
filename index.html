@@ -18,6 +18,93 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['"IBM Plex Sans Arab
   charcoal:{900:'#1c1824',700:'#383040',500:'#6a6177',300:'#b2a9bf'} } } } };
 </script>
 <style>body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}.ltr-nums{direction:ltr;unicode-bidi:isolate;display:inline-flex}</style>
+<style>
+/* ── CoffeeFix motion layer ───────────────────────────────────────────────
+   Scroll reveals, parallax, steam, hover shine. Everything is disabled for
+   visitors who ask for reduced motion, and no layout depends on JS running. */
+
+/* Reveal: elements start shifted + transparent, JS adds .is-in to settle them. */
+.cf-reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.22,.8,.3,1),transform .7s cubic-bezier(.22,.8,.3,1)}
+.cf-reveal.is-in{opacity:1;transform:none}
+
+/* Scroll progress bar */
+#cf-progress{position:fixed;inset-block-start:0;inset-inline-start:0;height:3px;width:0;z-index:60;
+  background:linear-gradient(90deg,#9333ea,#c084fc);box-shadow:0 0 12px rgba(147,51,234,.6);transition:width .1s linear}
+
+/* Header lifts once the page scrolls */
+header{transition:box-shadow .3s ease,background-color .3s ease}
+header.cf-stuck{box-shadow:0 8px 28px -18px rgba(46,16,101,.5);background-color:rgba(250,247,255,.96)}
+
+/* Hero orbs drift slowly, and shift with scroll via --cf-par */
+@keyframes cf-drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-28px,0) scale(1.07)}}
+.cf-orb{animation:cf-drift 14s ease-in-out infinite;will-change:transform}
+.cf-orb-2{animation-duration:19s;animation-delay:-5s}
+
+/* The machine card floats, and tilts toward the pointer */
+@keyframes cf-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.cf-machine{animation:cf-float 7s ease-in-out infinite;transform-style:preserve-3d;
+  transition:transform .35s cubic-bezier(.22,.8,.3,1),box-shadow .35s ease}
+.cf-machine.cf-tilting{animation:none}
+
+/* Steam rising from the cups */
+@keyframes cf-steam{0%{opacity:0;transform:translateY(6px) scaleX(.85)}
+  25%{opacity:.75}70%{opacity:.35}100%{opacity:0;transform:translateY(-46px) scaleX(1.3)}}
+.cf-steam path{animation:cf-steam 3.4s ease-in-out infinite;transform-origin:center bottom}
+.cf-steam path:nth-child(2){animation-delay:1.1s}
+.cf-steam path:nth-child(3){animation-delay:2.2s}
+.cf-steam-b path{animation-duration:3.9s}
+.cf-steam-b path:nth-child(2){animation-delay:1.5s}
+.cf-steam-b path:nth-child(3){animation-delay:2.7s}
+
+/* A light sweep across buttons and cards on hover */
+.cf-shine{position:relative;overflow:hidden;isolation:isolate}
+.cf-shine::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);
+  transform:translateX(-120%);transition:transform .75s ease}
+.cf-shine:hover::after{transform:translateX(120%)}
+
+/* Category icon reacts on card hover */
+.cf-card .cf-icon{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.cf-card:hover .cf-icon{transform:translateY(-5px) rotate(-6deg) scale(1.08)}
+
+/* Step number chips pop in, then keep a slow sheen */
+@keyframes cf-pop{0%{transform:scale(.6) rotate(-12deg);opacity:0}70%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.cf-reveal.is-in .cf-step-num{animation:cf-pop .55s cubic-bezier(.3,1.3,.5,1) backwards}
+
+/* Vertical progress rail beside the steps, drawn as you scroll past */
+#cf-steps-rail{position:absolute;inset-inline-start:50%;inset-block-start:0;width:2px;height:100%;
+  background:linear-gradient(#e9ddfd,#e9ddfd);transform:translateX(-50%);border-radius:2px;overflow:hidden}
+#cf-steps-rail span{display:block;width:100%;height:0;background:linear-gradient(#9333ea,#c084fc);transition:height .2s linear}
+
+/* FAQ opens and closes smoothly instead of snapping */
+details.cf-faq>div.cf-faq-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+details.cf-faq[open]>div.cf-faq-body{grid-template-rows:1fr}
+details.cf-faq>div.cf-faq-body>div{overflow:hidden}
+details.cf-faq summary span{transition:transform .3s ease}
+
+/* Back to top */
+#cf-top{position:fixed;inset-block-end:1.25rem;inset-inline-end:1.25rem;z-index:50;display:grid;place-items:center;
+  height:46px;width:46px;border-radius:14px;background:#3b1178;color:#f4edff;border:0;cursor:pointer;
+  box-shadow:0 10px 30px -12px rgba(46,16,101,.7);opacity:0;transform:translateY(14px) scale(.9);
+  pointer-events:none;transition:opacity .3s ease,transform .3s ease,background-color .2s ease}
+#cf-top.is-in{opacity:1;transform:none;pointer-events:auto}
+#cf-top:hover{background:#9333ea}
+#cf-top:focus-visible{outline:2px solid #9333ea;outline-offset:3px}
+
+/* Anything interactive gets a consistent press response */
+a[class*="rounded-xl"],button{transition:transform .15s ease}
+a[class*="rounded-xl"]:active,button:active{transform:translateY(1px) scale(.985)}
+
+@media (prefers-reduced-motion:reduce){
+  .cf-reveal{opacity:1!important;transform:none!important;transition:none!important}
+  .cf-orb,.cf-machine,.cf-steam path,.cf-reveal.is-in .cf-step-num{animation:none!important}
+  .cf-machine{transform:none!important}
+  .cf-shine::after{display:none}
+  #cf-progress,#cf-steps-rail span{transition:none}
+  *{scroll-behavior:auto!important}
+}
+html{scroll-behavior:smooth}
+</style>
 </head>
 <body class="bg-cream-50 text-charcoal-900">
 <header class="sticky top-0 z-30 border-b border-cream-200/80 bg-cream-50/90 backdrop-blur">
@@ -126,4 +213,213 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['"IBM Plex Sans Arab
   <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6"><div class="flex items-center gap-2.5 text-lg font-bold"><svg viewBox="0 0 40 40" class="h-8 w-8"><rect width="40" height="40" rx="11" fill="#3b1178"/><path d="M10 18h16v6a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7v-6Z" fill="#f4edff"/><path d="M26 20h2.5a3 3 0 0 1 0 6H26" fill="none" stroke="#f4edff" stroke-width="2.2" stroke-linecap="round"/><path d="M15 14c0-2 2-2.5 2-4.5M20 14c0-2 2-2.5 2-4.5" fill="none" stroke="#a855f7" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="24" r="2.2" fill="#9333ea"/></svg> كوفي فيكس</div><p class="mt-3 max-w-sm text-sm leading-7 text-cream-200/80">سوق موثوق لصيانة معدات القهوة التجارية في مصر. نبدأ من القاهرة الكبرى.</p></div>
   <div class="border-t border-cream-50/10"><p class="mx-auto max-w-7xl px-4 py-5 text-xs text-cream-200/60 sm:px-6">© <span class="ltr-nums">2026</span> كوفي فيكس. جميع الحقوق محفوظة.</p></div>
 </footer>
+<script>
+/* CoffeeFix motion layer — progressive enhancement.
+   The page is fully readable without this file; everything here only adds movement. */
+(function () {
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ── 1. Mark what should reveal, and stagger siblings ───────────────── */
+  var groups = [
+    ["section > div > h2, section > h2", 0],
+    ["section ul > li", 60],
+    ["section ol > li", 90],
+    ["section dl > div", 70],
+    ["details", 50],
+    ["section > div > p, section > p", 0],
+    ["section .rounded-3xl", 80]
+  ];
+  groups.forEach(function (g) {
+    $$(g[0]).forEach(function (el, i) {
+      if (el.closest("header") || el.closest("footer")) return;
+      if (el.dataset.cfR) return;
+      el.dataset.cfR = "1";
+      el.classList.add("cf-reveal");
+      el.style.transitionDelay = Math.min(i * g[1], 420) + "ms";
+    });
+  });
+
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    $$(".cf-reveal").forEach(function (el) { io.observe(el); });
+  } else {
+    // Very old browser: show everything rather than leave it faded out.
+    $$(".cf-reveal").forEach(function (el) { el.classList.add("is-in"); });
+  }
+
+  /* ── 2. Hero entrance: play immediately, staggered ───────────────────── */
+  var hero = $("section");
+  if (hero) {
+    var intro = $$("p, h1, div.mt-9, ul", hero).slice(0, 6);
+    intro.forEach(function (el, i) {
+      if (el.closest("ul") && el.tagName === "P") return;
+      el.classList.add("cf-reveal");
+      el.style.transitionDelay = (90 + i * 110) + "ms";
+    });
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        intro.forEach(function (el) { el.classList.add("is-in"); });
+      });
+    });
+    $$(".blur-3xl", hero).forEach(function (orb, i) {
+      orb.classList.add("cf-orb");
+      if (i) orb.classList.add("cf-orb-2");
+    });
+  }
+
+  /* ── 3. Machine card: float, pointer tilt, rising steam ──────────────── */
+  var machineSvg = $('svg[viewBox="0 0 420 340"]');
+  var card = machineSvg && machineSvg.closest("div.rounded-\\[2rem\\]");
+  if (!card && machineSvg) card = machineSvg.parentElement;
+  if (card) {
+    card.classList.add("cf-machine");
+    card.style.position = "relative";
+
+    /* Steam drawn over the two cups in the illustration */
+    var wisp = function (x) {
+      return '<path d="M' + x + ' 30 c -7 -9 7 -15 0 -24 c -6 -8 5 -13 0 -21" fill="none" ' +
+             'stroke="#9333ea" stroke-width="3.2" stroke-linecap="round" opacity="0"/>';
+    };
+    var steam = function (cls, left) {
+      var s = document.createElement("div");
+      s.className = cls;
+      s.setAttribute("aria-hidden", "true");
+      s.style.cssText = "position:absolute;inset-block-start:34%;inset-inline-start:" + left +
+        "%;width:14%;pointer-events:none;z-index:2";
+      s.innerHTML = '<svg viewBox="0 0 40 34">' + wisp(12) + wisp(22) + wisp(30) + "</svg>";
+      return s;
+    };
+    if (!reduce) {
+      card.appendChild(steam("cf-steam", 26));
+      card.appendChild(steam("cf-steam cf-steam-b", 55));
+    }
+
+    if (!reduce && window.matchMedia("(pointer: fine)").matches) {
+      var raf = 0;
+      card.addEventListener("pointermove", function (ev) {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          var r = card.getBoundingClientRect();
+          var px = (ev.clientX - r.left) / r.width - 0.5;
+          var py = (ev.clientY - r.top) / r.height - 0.5;
+          card.classList.add("cf-tilting");
+          card.style.transform = "perspective(900px) rotateX(" + (-py * 7).toFixed(2) +
+            "deg) rotateY(" + (px * 9).toFixed(2) + "deg) translateY(-6px)";
+        });
+      });
+      card.addEventListener("pointerleave", function () {
+        card.style.transform = "";
+        card.classList.remove("cf-tilting");
+      });
+    }
+  }
+
+  /* ── 4. Shine sweep on buttons and the closing banner ────────────────── */
+  $$('a[class*="rounded-xl"]').forEach(function (a) { a.classList.add("cf-shine"); });
+  var banner = $("section .bg-gradient-to-br.from-copper-500");
+  if (banner) banner.classList.add("cf-shine");
+
+  /* ── 5. Category cards: tag icon wrappers so they can react ──────────── */
+  $$("section ul > li > a").forEach(function (a) {
+    a.classList.add("cf-card", "cf-shine");
+    var icon = $("span", a);
+    if (icon) icon.classList.add("cf-icon");
+  });
+
+  /* ── 6. Steps: number pop + a rail that fills as the section passes ──── */
+  var stepsList = $("section ol");
+  if (stepsList) {
+    $$("li > span", stepsList).forEach(function (s) { s.classList.add("cf-step-num"); });
+    var wrap = stepsList.parentElement;
+    if (wrap && !reduce) {
+      wrap.style.position = "relative";
+      var rail = document.createElement("div");
+      rail.id = "cf-steps-rail";
+      rail.setAttribute("aria-hidden", "true");
+      rail.innerHTML = "<span></span>";
+      rail.style.display = "none";
+      wrap.appendChild(rail);
+      var fill = rail.firstElementChild;
+      var railOn = function () {
+        rail.style.display = window.innerWidth < 768 ? "block" : "none";
+      };
+      railOn();
+      window.addEventListener("resize", railOn);
+      var railTick = function () {
+        if (rail.style.display === "none") return;
+        var r = wrap.getBoundingClientRect();
+        var p = (window.innerHeight * 0.75 - r.top) / r.height;
+        fill.style.height = Math.max(0, Math.min(1, p)) * 100 + "%";
+      };
+      window.addEventListener("scroll", railTick, { passive: true });
+      railTick();
+    }
+  }
+
+  /* ── 7. FAQ: animate open/close instead of snapping ──────────────────── */
+  $$("details").forEach(function (d) {
+    var sum = $("summary", d);
+    if (!sum) return;
+    var body = document.createElement("div");
+    body.className = "cf-faq-body";
+    var inner = document.createElement("div");
+    while (sum.nextSibling) inner.appendChild(sum.nextSibling);
+    body.appendChild(inner);
+    d.appendChild(body);
+    d.classList.add("cf-faq");
+    d.addEventListener("toggle", function () {
+      var plus = $("summary span", d);
+      if (plus) plus.style.transform = d.open ? "rotate(45deg)" : "";
+    });
+  });
+
+  /* ── 8. Scroll progress, sticky header state, back to top ────────────── */
+  var bar = document.createElement("div");
+  bar.id = "cf-progress";
+  bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+
+  var top = document.createElement("button");
+  top.id = "cf-top";
+  top.type = "button";
+  top.setAttribute("aria-label", "العودة إلى الأعلى");
+  top.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
+    '<path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  top.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+  document.body.appendChild(top);
+
+  var head = $("header");
+  var ticking = false;
+  var onScroll = function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var y = window.scrollY || document.documentElement.scrollTop;
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (max > 0 ? (y / max) * 100 : 0) + "%";
+      if (head) head.classList.toggle("cf-stuck", y > 8);
+      top.classList.toggle("is-in", y > 600);
+      if (!reduce && hero) {
+        $$(".cf-orb", hero).forEach(function (orb, i) {
+          orb.style.translate = "0 " + (y * (i ? 0.07 : -0.05)).toFixed(1) + "px";
+        });
+      }
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();
+</script>
 </body></html>
