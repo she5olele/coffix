@@ -95,6 +95,13 @@ details.cf-faq summary span{transition:transform .3s ease}
 a[class*="rounded-xl"],button{transition:transform .15s ease}
 a[class*="rounded-xl"]:active,button:active{transform:translateY(1px) scale(.985)}
 
+/* Pixel assembly: a grid of squares covers an element, then clears square by
+   square so the element looks like it is being built out of pixels. */
+.cf-px{position:absolute;inset:0;z-index:5;display:grid;pointer-events:none;overflow:hidden;border-radius:inherit}
+.cf-px i{display:block;will-change:opacity,transform;
+  transition:opacity .42s ease,transform .42s cubic-bezier(.4,0,.2,1)}
+.cf-px.is-gone i{opacity:0;transform:scale(.3)}
+
 @media (prefers-reduced-motion:reduce){
   .cf-reveal{opacity:1!important;transform:none!important;transition:none!important}
   .cf-orb,.cf-machine,.cf-steam path,.cf-reveal.is-in .cf-step-num{animation:none!important}
@@ -380,6 +387,91 @@ html{scroll-behavior:smooth}
       if (plus) plus.style.transform = d.open ? "rotate(45deg)" : "";
     });
   });
+
+  /* ── 9. Pixel assembly: elements build themselves out of small squares ──
+     A grid of tiles the colour of whatever sits behind the element covers it,
+     then the tiles clear in a diagonal wave, so the card appears to assemble. */
+  if (!reduce) {
+    var narrow = window.innerWidth < 640;
+    var TILE = narrow ? 34 : 26, MAX_TILES = narrow ? 150 : 280;
+
+    /* Colour of the surface behind the element, so the tiles read as the page
+       itself rather than as a grey box. Gradients are matched by their class. */
+    var backdropOf = function (el) {
+      var n = el.parentElement;
+      while (n && n !== document.documentElement) {
+        var cs = getComputedStyle(n);
+        if (cs.backgroundImage && cs.backgroundImage.indexOf("gradient") > -1) {
+          var c = " " + (n.className || "") + " ";
+          if (c.indexOf("from-espresso-900") > -1) return "#2e1065";
+          if (c.indexOf("from-espresso-800") > -1) return "#3b1178";
+          if (c.indexOf("from-copper-500") > -1) return "#9333ea";
+          if (c.indexOf("from-cream-50") > -1) return "#faf7ff";
+        }
+        var bg = cs.backgroundColor;
+        if (bg && bg !== "transparent" && !/,\s*0\s*\)$/.test(bg)) return bg;
+        n = n.parentElement;
+      }
+      return "#faf7ff";
+    };
+
+    var build = function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) return null;
+      var step = TILE;
+      while (Math.ceil(r.width / step) * Math.ceil(r.height / step) > MAX_TILES) step += 6;
+      var cols = Math.ceil(r.width / step), rows = Math.ceil(r.height / step);
+
+      var grid = document.createElement("div");
+      grid.className = "cf-px";
+      grid.setAttribute("aria-hidden", "true");
+      grid.style.gridTemplateColumns = "repeat(" + cols + ",1fr)";
+      grid.style.gridTemplateRows = "repeat(" + rows + ",1fr)";
+
+      var colour = backdropOf(el), frag = document.createDocumentFragment(), i, x, y, d;
+      for (i = 0; i < cols * rows; i++) {
+        x = i % cols; y = (i / cols) | 0;
+        d = (x + y) * 16 + Math.random() * 140;          // diagonal wave + jitter
+        var t = document.createElement("i");
+        t.style.background = colour;
+        t.style.transitionDelay = Math.min(d, 680).toFixed(0) + "ms";
+        frag.appendChild(t);
+      }
+      grid.appendChild(frag);
+      if (getComputedStyle(el).position === "static") el.style.position = "relative";
+      el.appendChild(grid);
+      return grid;
+    };
+
+    var targets = [];
+    var want = function (el) { if (el && targets.indexOf(el) < 0) targets.push(el); };
+    $$("section ul > li > a.cf-card").forEach(want);
+    $$("section ol > li").forEach(want);
+    $$("section > div.rounded-3xl").forEach(want);
+    want($(".cf-machine"));
+
+    /* The pixel build replaces the plain fade for these elements. */
+    targets.forEach(function (el) {
+      el.classList.remove("cf-reveal", "is-in");
+      el.style.transitionDelay = "";
+    });
+
+    var pxIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        pxIo.unobserve(e.target);
+        var grid = build(e.target);
+        if (!grid) return;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            grid.classList.add("is-gone");
+            setTimeout(function () { grid.remove(); }, 1300);
+          });
+        });
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 });
+    targets.forEach(function (el) { pxIo.observe(el); });
+  }
 
   /* ── 8. Scroll progress, sticky header state, back to top ────────────── */
   var bar = document.createElement("div");
